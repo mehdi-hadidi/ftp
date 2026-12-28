@@ -6,6 +6,8 @@ target_sources(ftp_common
     PRIVATE
         src/socket.cpp
         src/line_channel.cpp
+        src/command.cpp
+        src/util.cpp
 )
 
 # header/ is PUBLIC: ftp_common and anything that links it (server, client) can include it.

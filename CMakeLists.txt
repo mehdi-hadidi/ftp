@@ -42,3 +42,7 @@ find_package(Threads REQUIRED)
 add_subdirectory(common)
 add_subdirectory(server)
 add_subdirectory(client)
+
+# Small test program for trying out code from common/ (main.cpp in the root)
+add_executable(playground main.cpp)
+target_link_libraries(playground PRIVATE ftp_common ftp_warnings)

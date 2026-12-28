@@ -12,6 +12,7 @@
 #include <iostream>
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 mh::socket::socket(uint16_t port) : port_{port} {}
 
@@ -152,6 +153,50 @@ bool mh::socket::receive_message(int client_fd , std::string& msg)
     return false;
 }
 
+bool mh::socket::receive_ftp_message(int client_fd , std::string& msg)
+{
+    char buff[1024] = {};
+    int max_size = sizeof buff - 1;
+    int size = 0;
+    while(std::strstr(buff , "\r\n") == nullptr)
+    {
+        if(size >= max_size)
+        {
+            return false;
+        }
+        ssize_t s = ::recv(client_fd, buff + size, max_size - size, 0);
+        if (s < 0)
+        {
+            return false;      // error
+        }
+        if (s == 0)
+        {
+            return false;      // client closed before all bytes arrived
+        }
+        size += s;
+    }
+    std::cout << "receive_ftp_message->" << buff << "\n";
+    char* end = std::strstr(buff , "\r\n");
+    msg.assign(buff , end);      // the line, without \r\n
+
+    return true;
+}
+
+mh::address mh::local_address(int fd)
+{
+    sockaddr_in a{};
+    socklen_t len = sizeof a;
+    if(getsockname(fd, (sockaddr*)&a, &len) < 0)
+    {
+        return {};        // empty ip, port 0
+    }
+    return { inet_ntoa(a.sin_addr), ntohs(a.sin_port) };
+}
+
+uint16_t mh::socket::port() const
+{
+    return mh::local_address(listen_fd).port;
+}
 
 void mh::socket::stop()
 {
