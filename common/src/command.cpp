@@ -7,6 +7,7 @@
 #include <functional>
 #include <algorithm>
 #include "socket.hpp"
+#include <sstream>
 
 namespace mh
 {
@@ -73,20 +74,15 @@ namespace mh
 
     std::string user(mh::session& session, std::string_view arg)
     {
-        if (arg == "mehdi") 
-        {
-            return mh::COMMAD_USER_ACCEPTED_PASS_NEEDED;
-        }
+        return arg == "test" ? mh::COMMAD_USER_ACCEPTED_PASS_NEEDED
+                             : "530 Login incorrect\r\n";
+       
     }
 
     std::string password(mh::session& session,std::string_view arg)
     {
-        if (arg == "mehdi") 
-        {
-            return mh::CMD_LOGIN_SUCCESSFUL;
-        }
-
-        return "UNKNOWN";
+        return arg == "test" ? mh::CMD_LOGIN_SUCCESSFUL
+                             : "UNKNOWN";
     }
 
     std::string syst(mh::session& session,std::string_view arg)
@@ -110,12 +106,17 @@ namespace mh
         }
 
         address address = mh::local_address(session.client_fd);
-        std::cout << "ip: " << address.ip << "\n"
-                  << "port: " << session.data->port() << "\n";   
+       
+        unsigned char h{};
+        unsigned char l{};
+        mh::util::byte_extraction(session.data->port() , h , l);
 
-        //std::string reply = "220 Welcome\r\n";
-        //data.send(client_fd, reply.data(), reply.size());
+        std::replace(address.ip.begin() , address.ip.end() , '.' , ',');          
 
+        std::ostringstream out;
+        out << "227 Entering Passive Mode (" << address.ip << "," << +h << "," << +l << ")\r\n";
+
+        return out.str();
   
     }
 
@@ -127,16 +128,17 @@ namespace mh
         char strArg[10] = {};
         std::sscanf((char* )str_cmd , "%s %s" , strCommand , strArg);
         
-        auto ce = std::find_if(command_table , 
-                               std::end(command_table) , 
-                               [=](const command_entry& ce) {
-            if(!std::strcmp(ce.txt ,strCommand))
-            {
-                return true;
-            } 
-            return false;
-           
+        const mh::command_entry* end = std::end(command_table);
+
+        auto ce = std::find_if(command_table , end , [&strCommand](const command_entry& ce) 
+        {
+            return !std::strcmp(ce.txt ,strCommand) ? true : false;
         }); 
+
+        if(ce == end || ce->FUNCPTR == nullptr)
+        {
+            return "530 command not found\r\n";
+        }
 
         return ce->FUNCPTR(cur_sess , strArg);
     } 
