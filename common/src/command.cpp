@@ -8,6 +8,8 @@
 #include <algorithm>
 #include "socket.hpp"
 #include <sstream>
+#include <filesystem>
+#include <fstream>
 
 namespace mh
 {
@@ -16,11 +18,12 @@ namespace mh
 
         constexpr command_entry command_table[] = {
             {command::USER, "USER" , true , user},
-            {command::PASS, "PASS" , true , password},
+            {command::PASS, "PASS" , true , pass},
             {command::SYST, "SYST" , false, syst},
             {command::FEAT, "FEAT" , false, feat},
             {command::PASV, "PASV" , false, pasv},
             {command::LIST, "LIST" , false, list},
+            {command::RETR, "RETR" , false, retr},
             {command::OPTS, "OPTS" , true, nullptr},
             {command::AUTH, "AUTH" , true, nullptr},
             {command::NOOP, "NOOP" , false, nullptr},
@@ -80,7 +83,7 @@ namespace mh
        
     }
 
-    std::string password(mh::session& session,std::string_view arg)
+    std::string pass(mh::session& session,std::string_view arg)
     {
         return arg == "test" ? mh::CMD_LOGIN_SUCCESSFUL
                              : "UNKNOWN";
@@ -141,6 +144,38 @@ namespace mh
         std::cout << "client fd: " << data_fd << "\n"; 
 
         session.data->send(data_fd , files.data() , files.length());
+        session.data->close_client(data_fd);   // tells the client: end of list
+        session.data.reset();                  // this PASV is used up
+
+       
+        return "226 Transfer complete\r\n";
+    }
+    std::string retr(mh::session& session,std::string_view arg)
+    {
+
+        std::filesystem::path path = "../ftp_storage/one.txt";
+
+        std::ifstream file(path, std::ios::binary);
+
+        char buffer[4096]{};
+
+        file.read(buffer, sizeof(buffer));
+        auto size = std::filesystem::file_size(path);
+        
+        std::string start = "150 Here comes the directory listing\r\n";
+        session.data->send(session.client_fd, start.data(), start.size());
+
+        std::cout << "before client fd"  << "\n";
+        int data_fd = session.data->accept();
+        if(data_fd < 0)
+        {
+            session.data.reset();
+            return "425 Can't open data connection\r\n";
+        }
+
+        std::cout << "client fd: " << data_fd << "\n"; 
+
+        session.data->send(data_fd , buffer , size);
         session.data->close_client(data_fd);   // tells the client: end of list
         session.data.reset();                  // this PASV is used up
 

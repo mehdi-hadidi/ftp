@@ -17,6 +17,7 @@ namespace mh
         OPTS,
         AUTH,
         NOOP,
+        RETR,
         QUIT,
         UNKNOWN
     };
@@ -34,12 +35,13 @@ namespace mh
 
     std::string invoke_command(mh::session& cur_sess, const char* str_cmd);
     std::string user(mh::session& , std::string_view);
-    std::string password(mh::session& , std::string_view);
+    std::string pass(mh::session& , std::string_view);
     std::string syst(mh::session& , std::string_view);
     std::string feat(mh::session& , std::string_view);
     std::string pasv(mh::session& , std::string_view);
-    std::string list(mh::session& session, std::string_view arg);
-
+    std::string list(mh::session& , std::string_view arg);
+    std::string retr(mh::session& , std::string_view arg);
+    
 
 
 
