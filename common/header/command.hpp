@@ -13,6 +13,7 @@ namespace mh
         SYST,
         FEAT,
         PASV,
+        LIST,
         OPTS,
         AUTH,
         NOOP,
@@ -37,6 +38,8 @@ namespace mh
     std::string syst(mh::session& , std::string_view);
     std::string feat(mh::session& , std::string_view);
     std::string pasv(mh::session& , std::string_view);
+    std::string list(mh::session& session, std::string_view arg);
+
 
 
 

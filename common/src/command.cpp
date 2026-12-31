@@ -20,6 +20,7 @@ namespace mh
             {command::SYST, "SYST" , false, syst},
             {command::FEAT, "FEAT" , false, feat},
             {command::PASV, "PASV" , false, pasv},
+            {command::LIST, "LIST" , false, list},
             {command::OPTS, "OPTS" , true, nullptr},
             {command::AUTH, "AUTH" , true, nullptr},
             {command::NOOP, "NOOP" , false, nullptr},
@@ -104,12 +105,14 @@ namespace mh
              session.data.reset();
              return "425 Can't open data connection\r\n";
         }
-
+        unsigned int data_port = session.data->port();
         address address = mh::local_address(session.client_fd);
-       
+
+        std::cout << "data_port: " << data_port << "\n";
+
         unsigned char h{};
         unsigned char l{};
-        mh::util::byte_extraction(session.data->port() , h , l);
+        mh::util::byte_extraction(data_port , h , l);
 
         std::replace(address.ip.begin() , address.ip.end() , '.' , ',');          
 
@@ -119,6 +122,32 @@ namespace mh
         return out.str();
   
     }
+
+    std::string list(mh::session& session, std::string_view arg)
+    {
+        std::string files = "three.png\r\none.txt\r\ntwo.jpg\r\n";
+
+        std::string start = "150 Here comes the directory listing\r\n";
+        session.data->send(session.client_fd, start.data(), start.size());
+
+        std::cout << "before client fd"  << "\n";
+        int data_fd = session.data->accept();
+        if(data_fd < 0)
+        {
+            session.data.reset();
+            return "425 Can't open data connection\r\n";
+        }
+
+        std::cout << "client fd: " << data_fd << "\n"; 
+
+        session.data->send(data_fd , files.data() , files.length());
+        session.data->close_client(data_fd);   // tells the client: end of list
+        session.data.reset();                  // this PASV is used up
+
+       
+        return "226 Transfer complete\r\n";
+    }
+
 
     std::string invoke_command(mh::session& cur_sess, const char* str_cmd)
     {
